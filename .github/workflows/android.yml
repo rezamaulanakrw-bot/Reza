@@ -15,27 +15,27 @@ jobs:
 
     - name: Clean and Rebuild Complete Project Structure
       run: |
-        # Ambil kode Java asli yang sudah Abang buat sebelum terhapus/terganti
+        # 1. Ambil dan amankan kode Java asli milik Abang sebelum dibersihkan
         mkdir -p tmp_code
         cp -r app/src/main/java/com/* tmp_code/ 2>/dev/null || true
         cp -r aplikasi/src/main/java/com/* tmp_code/ 2>/dev/null || true
         
-        # Hapus total semua file konfigurasi lama yang rusak dan tumpang tindih
+        # 2. Hapus total semua file konfigurasi lama yang rusak dan bikin macet
         rm -rf app/build.gradle build.gradle settings.gradle local.properties gradlew gradlew.bat gradle/
         
-        # Bangun ulang file settings.gradle secara sempurna
+        # 3. Bangun ulang file settings.gradle yang valid dari nol
         echo "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }" > settings.gradle
         echo "dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }" >> settings.gradle
         echo "rootProject.name = 'Reza'" >> settings.gradle
         echo "include ':app'" >> settings.gradle
 
-        # Bangun ulang file build.gradle utama
+        # 4. Bangun ulang file build.gradle utama tingkat root
         echo "plugins { id 'com.android.application' version '8.1.1' apply false }" > build.gradle
 
-        # Buat folder aplikasi 'app' yang bersih sesuai standar Android Studio
+        # 5. Buat struktur folder aplikasi 'app' yang bersih sesuai standar Google
         mkdir -p app/src/main/java/com/reza/gpsbooster
         
-        # Kembalikan file Java utama ke folder paket yang benar
+        # 6. Kembalikan file Java utama ke folder paket com.reza.gpsbooster yang benar
         if [ -f "tmp_code/reza/gpsbooster/GpsEngineService.java" ]; then
           cp tmp_code/reza/gpsbooster/*.java app/src/main/java/com/reza/gpsbooster/
         elif [ -f "tmp_code/gacor/lockpro/GpsEngineService.java" ]; then
@@ -43,7 +43,7 @@ jobs:
           sed -i 's/package com.gacor.lockpro;/package com.reza.gpsbooster;/g' app/src/main/java/com/reza/gpsbooster/*.java
         fi
 
-        # Buat ulang file build.gradle modul app secara valid
+        # 7. Tulis ulang file build.gradle modul app secara utuh dan valid
         cat << 'EOF' > app/build.gradle
         plugins { id 'com.android.application' }
         android {

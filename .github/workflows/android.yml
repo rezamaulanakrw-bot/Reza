@@ -13,29 +13,37 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    - name: Auto Generate Perfect Project Structure
+    - name: Clean and Rebuild Complete Project Structure
       run: |
-        # Buat file local properties
-        echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
+        # Ambil kode Java asli yang sudah Abang buat sebelum terhapus/terganti
+        mkdir -p tmp_code
+        cp -r app/src/main/java/com/* tmp_code/ 2>/dev/null || true
+        cp -r aplikasi/src/main/java/com/* tmp_code/ 2>/dev/null || true
         
-        # Buat ulang file settings.gradle yang bersih
+        # Hapus total semua file konfigurasi lama yang rusak dan tumpang tindih
+        rm -rf app/build.gradle build.gradle settings.gradle local.properties gradlew gradlew.bat gradle/
+        
+        # Bangun ulang file settings.gradle secara sempurna
         echo "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }" > settings.gradle
         echo "dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }" >> settings.gradle
         echo "rootProject.name = 'Reza'" >> settings.gradle
         echo "include ':app'" >> settings.gradle
 
-        # Buat ulang file build.gradle utama yang bersih
+        # Bangun ulang file build.gradle utama
         echo "plugins { id 'com.android.application' version '8.1.1' apply false }" > build.gradle
 
-        # Ambil file kode Java dan Manifest yang sudah Abang buat, pastikan masuk folder 'app'
+        # Buat folder aplikasi 'app' yang bersih sesuai standar Android Studio
         mkdir -p app/src/main/java/com/reza/gpsbooster
         
-        # Pindahkan file jika letak foldernya sebelumnya keliru/terjemah
-        if [ -d "aplikasi" ]; then
-          mv aplikasi/* app/ 2>/dev/null || true
+        # Kembalikan file Java utama ke folder paket yang benar
+        if [ -f "tmp_code/reza/gpsbooster/GpsEngineService.java" ]; then
+          cp tmp_code/reza/gpsbooster/*.java app/src/main/java/com/reza/gpsbooster/
+        elif [ -f "tmp_code/gacor/lockpro/GpsEngineService.java" ]; then
+          cp tmp_code/gacor/lockpro/*.java app/src/main/java/com/reza/gpsbooster/
+          sed -i 's/package com.gacor.lockpro;/package com.reza.gpsbooster;/g' app/src/main/java/com/reza/gpsbooster/*.java
         fi
 
-        # Buat file build.gradle untuk folder app secara otomatis dan sempurna
+        # Buat ulang file build.gradle modul app secara valid
         cat << 'EOF' > app/build.gradle
         plugins { id 'com.android.application' }
         android {
@@ -61,10 +69,10 @@ jobs:
     - name: Setup Gradle System
       uses: gradle/actions/setup-gradle@v3
 
-    - name: Force Build APK to Success
+    - name: Execute APK Compilation
       run: gradle :app:assembleDebug
 
-    - name: Upload APK Result
+    - name: Export Valid APK Artifact
       uses: actions/upload-artifact@v3
       with:
         name: Reza-GpsBooster-APK

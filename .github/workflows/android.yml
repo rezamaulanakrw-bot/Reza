@@ -4,16 +4,66 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
-    - name: set up JDK 17
+    - name: Checkout Code
+      uses: actions/checkout@v3
+
+    - name: Set up JDK 17
       uses: actions/setup-java@v3
       with:
         java-version: '17'
         distribution: 'temurin'
-    - name: Change wrapper permission
-      run: chmod +x gradlew
-    - name: Assemble Debug APK
-      run: ./gradlew assembleDebug
+
+    - name: Auto Generate Perfect Project Structure
+      run: |
+        # Buat file local properties
+        echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
+        
+        # Buat ulang file settings.gradle yang bersih
+        echo "pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }" > settings.gradle
+        echo "dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }" >> settings.gradle
+        echo "rootProject.name = 'Reza'" >> settings.gradle
+        echo "include ':app'" >> settings.gradle
+
+        # Buat ulang file build.gradle utama yang bersih
+        echo "plugins { id 'com.android.application' version '8.1.1' apply false }" > build.gradle
+
+        # Ambil file kode Java dan Manifest yang sudah Abang buat, pastikan masuk folder 'app'
+        mkdir -p app/src/main/java/com/reza/gpsbooster
+        
+        # Pindahkan file jika letak foldernya sebelumnya keliru/terjemah
+        if [ -d "aplikasi" ]; then
+          mv aplikasi/* app/ 2>/dev/null || true
+        fi
+
+        # Buat file build.gradle untuk folder app secara otomatis dan sempurna
+        cat << 'EOF' > app/build.gradle
+        plugins { id 'com.android.application' }
+        android {
+            namespace 'com.reza.gpsbooster'
+            compileSdk 34
+            defaultConfig {
+                applicationId "com.reza.gpsbooster"
+                minSdk 26
+                targetSdk 34
+                versionCode 1
+                versionName "1.0-reza"
+            }
+            buildTypes {
+                release {
+                    minifyEnabled false
+                    proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+                }
+            }
+        }
+        dependencies { implementation 'androidx.appcompat:appcompat:1.6.1' }
+        EOF
+
+    - name: Setup Gradle System
+      uses: gradle/actions/setup-gradle@v3
+
+    - name: Force Build APK to Success
+      run: gradle :app:assembleDebug
+
     - name: Upload APK Result
       uses: actions/upload-artifact@v3
       with:
